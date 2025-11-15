@@ -44,21 +44,12 @@ module.exports = app => {
   app.use('/admin/api/rest/:resource', authMiddleware(), resourceMiddleware(), router)
 
   const multer = require('multer')
-  const MAO = require('multer-aliyun-oss');
   const upload = multer({
-    // dest: __dirname + '/../../uploads',
-    storage: MAO({
-      config: {
-        region: 'oss-cn-zhangjiakou',
-        accessKeyId: '替换为你的真实id',
-        accessKeySecret: '替换为你的真实secret',
-        bucket: 'node-vue-moba'
-      }
-    })
+    dest: __dirname + '/../../uploads'
   })
   app.post('/admin/api/upload', authMiddleware(), upload.single('file'), async (req, res) => {
     const file = req.file
-    // file.url = `http://test.topfullstack.com/uploads/${file.filename}`
+    file.url = `http://localhost:3000/uploads/${file.filename}`
     res.send(file)
   })
 
@@ -69,7 +60,8 @@ module.exports = app => {
     const user = await AdminUser.findOne({ username }).select('+password')
     assert(user, 422, '用户不存在')
     // 2.校验密码
-    const isValid = require('bcrypt').compareSync(password, user.password)
+    const bcrypt = require('bcryptjs')
+    const isValid = bcrypt.compareSync(password, user.password)
     assert(isValid, 422, '密码错误')
     // 3.返回token
     const token = jwt.sign({ id: user._id }, app.get('secret'))

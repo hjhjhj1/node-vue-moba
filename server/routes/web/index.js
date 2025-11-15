@@ -11,6 +11,9 @@ module.exports = app => {
     const parent = await Category.findOne({
       name: '新闻分类'
     })
+    if (!parent) {
+      return res.status(400).send({ message: '新闻分类不存在，请先创建分类数据' })
+    }
     const cats = await Category.find().where({
       parent: parent
     }).lean()
@@ -40,6 +43,9 @@ module.exports = app => {
     const parent = await Category.findOne({
       name: '新闻分类'
     })
+    if (!parent) {
+      return res.send([])
+    }
     const cats = await Category.aggregate([
       { $match: { parent: parent._id } },
       {
@@ -88,6 +94,9 @@ module.exports = app => {
       const category = await Category.findOne({
         name: cat.name
       })
+      if (!category) {
+        continue // 跳过不存在的分类
+      }
       cat.heroes = cat.heroes.map(hero => {
         hero.categories = [category]
         return hero
