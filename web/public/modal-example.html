@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Modal Component Example</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue/dist/vue.js"></script>
+  <style>
+    /* 基础样式 */
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .btn { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .btn:hover { background: #0056b3; }
+    
+    /* Modal组件核心样式 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 200ms ease;
+    }
+    
+    .modal-overlay.modal-animate-enter {
+      opacity: 1;
+    }
+    
+    .modal-overlay.modal-animate-leave {
+      opacity: 0;
+    }
+    
+    .modal-container {
+      position: relative;
+      width: 100%;
+      max-width: 500px;
+      margin: 20px;
+      transform: scale(0.8);
+      transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    
+    .modal-container.modal-animate-enter {
+      transform: scale(1);
+    }
+    
+    .modal-container.modal-animate-leave {
+      transform: scale(0.8);
+    }
+    
+    .modal-content {
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+    }
+    
+    .modal-header { padding: 20px; border-bottom: 1px solid #eee; }
+    .modal-body { padding: 20px; }
+    .modal-footer { padding: 15px; border-top: 1px solid #eee; text-align: right; }
+    
+    /* 移动端适配 */
+    @media (max-width: 768px) {
+      .modal-container { margin: 10px; max-width: calc(100% - 20px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <h1>通用弹窗组件示例</h1>
+    <button @click="showModal = true" class="btn">打开弹窗</button>
+    
+    <!-- Modal组件用法 -->
+    <Modal :visible="showModal" @close="showModal = false">
+      <div class="modal-header">
+        <h2>这是弹窗标题</h2>
+      </div>
+      <div class="modal-body">
+        <p>这里是弹窗的内容区域，可以自定义任何HTML内容。</p>
+        <p>组件特性：</p>
+        <ul>
+          <li>零配置开箱即用</li>
+          <li>支持居中/全屏两种形态</li>
+          <li>200ms缓动动画效果</li>
+          <li>点击遮罩或ESC键关闭</li>
+          <li>完全自定义内容</li>
+          <li>适配移动端</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button @click="showModal = false" class="btn" style="background: #6c757d; margin-right: 10px;">取消</button>
+        <button @click="showModal = false" class="btn">确认</button>
+      </div>
+    </Modal>
+  </div>
+
+  <script>
+    // 定义Modal组件
+    Vue.component('Modal', {
+      template: `
+        <div v-if="visible" class="modal-overlay" @click="handleOverlayClick">
+          <div 
+            class="modal-container"
+            @click.stop
+            ref="container"
+          >
+            <div 
+              class="modal-content"
+              ref="content"
+            >
+              <slot name="header"></slot>
+              <slot></slot>
+              <slot name="footer"></slot>
+            </div>
+          </div>
+        </div>
+      `,
+      props: {
+        visible: { type: Boolean, default: false },
+        closeOnOverlay: { type: Boolean, default: true },
+        closeOnEsc: { type: Boolean, default: true },
+        duration: { type: Number, default: 200 }
+      },
+      watch: {
+        visible(val) {
+          if (val) {
+            this.openModal()
+          } else {
+            this.closeModal()
+          }
+        }
+      },
+      mounted() {
+        if (this.closeOnEsc) document.addEventListener('keydown', this.handleKeyDown)
+      },
+      beforeDestroy() {
+        if (this.closeOnEsc) document.removeEventListener('keydown', this.handleKeyDown)
+      },
+      methods: {
+        openModal() {
+          this.$refs.container.classList.add('modal-animate-enter')
+          this.$refs.content.classList.add('modal-animate-enter')
+          setTimeout(() => {
+            this.$refs.container.classList.remove('modal-animate-enter')
+            this.$refs.content.classList.remove('modal-animate-enter')
+          }, this.duration)
+        },
+        closeModal() {
+          this.$refs.container.classList.add('modal-animate-leave')
+          this.$refs.content.classList.add('modal-animate-leave')
+          setTimeout(() => {
+            this.$emit('close')
+            this.$refs.container.classList.remove('modal-animate-leave')
+            this.$refs.content.classList.remove('modal-animate-leave')
+          }, this.duration)
+        },
+        handleOverlayClick() {
+          if (this.closeOnOverlay) this.closeModal()
+        },
+        handleKeyDown(e) {
+          if (e.key === 'Escape') this.closeModal()
+        }
+      }
+    })
+
+    // 初始化Vue实例
+    new Vue({
+      el: '#app',
+      data: {
+        showModal: false
+      }
+    })
+  </script>
+</body>
+</html>
